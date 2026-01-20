@@ -632,18 +632,18 @@ CURLcode Curl_pretransfer(struct Curl_easy *data)
      data->set.str[STRING_PASSWORD])
     data->state.creds_from = CREDS_OPTION;
   if(!result)
-    result = Curl_setstropt(&data->state.aptr.user,
-                            data->set.str[STRING_USERNAME]);
+    result = Curl_setstropt_sensitive(&data->state.aptr.user,
+                                      data->set.str[STRING_USERNAME]);
   if(!result)
-    result = Curl_setstropt(&data->state.aptr.passwd,
-                            data->set.str[STRING_PASSWORD]);
+    result = Curl_setstropt_sensitive(&data->state.aptr.passwd,
+                                      data->set.str[STRING_PASSWORD]);
 #ifndef CURL_DISABLE_PROXY
   if(!result)
-    result = Curl_setstropt(&data->state.aptr.proxyuser,
-                            data->set.str[STRING_PROXYUSERNAME]);
+    result = Curl_setstropt_sensitive(&data->state.aptr.proxyuser,
+                                      data->set.str[STRING_PROXYUSERNAME]);
   if(!result)
-    result = Curl_setstropt(&data->state.aptr.proxypasswd,
-                            data->set.str[STRING_PROXYPASSWORD]);
+    result = Curl_setstropt_sensitive(&data->state.aptr.proxypasswd,
+                                      data->set.str[STRING_PROXYPASSWORD]);
 #endif
 
   data->req.headerbytecount = 0;

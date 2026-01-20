@@ -315,10 +315,10 @@ CURLcode Curl_close(struct Curl_easy **datap)
 
   Curl_hash_destroy(&data->meta_hash);
 #ifndef CURL_DISABLE_PROXY
-  Curl_safefree(data->state.aptr.proxyuserpwd);
+  Curl_safefree_sensitive(data->state.aptr.proxyuserpwd);
 #endif
   Curl_safefree(data->state.aptr.uagent);
-  Curl_safefree(data->state.aptr.userpwd);
+  Curl_safefree_sensitive(data->state.aptr.userpwd);
   Curl_safefree(data->state.aptr.accept_encoding);
   Curl_safefree(data->state.aptr.rangeline);
   Curl_safefree(data->state.aptr.ref);
@@ -329,11 +329,11 @@ CURLcode Curl_close(struct Curl_easy **datap)
 #ifndef CURL_DISABLE_RTSP
   Curl_safefree(data->state.aptr.rtsp_transport);
 #endif
-  Curl_safefree(data->state.aptr.user);
-  Curl_safefree(data->state.aptr.passwd);
+  Curl_safefree_sensitive(data->state.aptr.user);
+  Curl_safefree_sensitive(data->state.aptr.passwd);
 #ifndef CURL_DISABLE_PROXY
-  Curl_safefree(data->state.aptr.proxyuser);
-  Curl_safefree(data->state.aptr.proxypasswd);
+  Curl_safefree_sensitive(data->state.aptr.proxyuser);
+  Curl_safefree_sensitive(data->state.aptr.proxypasswd);
 #endif
 
 #if !defined(CURL_DISABLE_HTTP) && !defined(CURL_DISABLE_FORM_API)
@@ -1947,7 +1947,7 @@ static CURLcode parseurlandfillconn(struct Curl_easy *data,
       if(result)
         return result;
       conn->passwd = decoded;
-      result = Curl_setstropt(&data->state.aptr.passwd, decoded);
+      result = Curl_setstropt_sensitive(&data->state.aptr.passwd, decoded);
       if(result)
         return result;
       data->state.creds_from = CREDS_URL;
@@ -1969,7 +1969,7 @@ static CURLcode parseurlandfillconn(struct Curl_easy *data,
       if(result)
         return result;
       conn->user = decoded;
-      result = Curl_setstropt(&data->state.aptr.user, decoded);
+      result = Curl_setstropt_sensitive(&data->state.aptr.user, decoded);
       data->state.creds_from = CREDS_URL;
     }
     else if(uc != CURLUE_NO_USER)
@@ -2303,7 +2303,7 @@ static CURLcode parse_proxy(struct Curl_easy *data,
   if(proxyuser || proxypasswd) {
     free(proxyinfo->user);
     proxyinfo->user = proxyuser;
-    result = Curl_setstropt(&data->state.aptr.proxyuser, proxyuser);
+    result = Curl_setstropt_sensitive(&data->state.aptr.proxyuser, proxyuser);
     proxyuser = NULL;
     if(result)
       goto error;
@@ -2316,7 +2316,8 @@ static CURLcode parse_proxy(struct Curl_easy *data,
       }
     }
     proxyinfo->passwd = proxypasswd;
-    result = Curl_setstropt(&data->state.aptr.proxypasswd, proxypasswd);
+    result = Curl_setstropt_sensitive(&data->state.aptr.proxypasswd,
+                                      proxypasswd);
     proxypasswd = NULL;
     if(result)
       goto error;
@@ -2823,7 +2824,7 @@ static CURLcode override_login(struct Curl_easy *data,
     CURLcode result;
     if(data->state.aptr.user != *userp) {
       /* nothing to do then */
-      result = Curl_setstropt(&data->state.aptr.user, *userp);
+      result = Curl_setstropt_sensitive(&data->state.aptr.user, *userp);
       if(result)
         return result;
       data->state.creds_from = CREDS_NETRC;
@@ -2841,7 +2842,8 @@ static CURLcode override_login(struct Curl_easy *data,
     }
   }
   if(*passwdp) {
-    CURLcode result = Curl_setstropt(&data->state.aptr.passwd, *passwdp);
+    CURLcode result = Curl_setstropt_sensitive(&data->state.aptr.passwd,
+                                               *passwdp);
     if(result)
       return result;
     data->state.creds_from = CREDS_NETRC;

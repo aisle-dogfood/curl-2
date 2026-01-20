@@ -403,8 +403,8 @@ static CURLcode mqtt_connect(struct Curl_easy *data)
 end:
   if(packet)
     free(packet);
-  Curl_safefree(data->state.aptr.user);
-  Curl_safefree(data->state.aptr.passwd);
+  Curl_safefree_sensitive(data->state.aptr.user);
+  Curl_safefree_sensitive(data->state.aptr.passwd);
   return result;
 }
 
