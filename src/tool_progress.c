@@ -214,13 +214,15 @@ bool progress_meter(CURLM *multi,
       msnprintf(dlpercen, sizeof(dlpercen), "%3" CURL_FORMAT_CURL_OFF_T,
                 all_dlnow < (CURL_OFF_T_MAX/100) ?
                 (all_dlnow * 100 / all_dltotal) :
-                (all_dlnow / (all_dltotal/100)));
+                (all_dltotal >= 100 ? (all_dlnow / (all_dltotal/100)) : 
+                 (all_dlnow * 100 / all_dltotal)));
 
     if(ulknown && all_ultotal)
       msnprintf(ulpercen, sizeof(ulpercen), "%3" CURL_FORMAT_CURL_OFF_T,
                 all_ulnow < (CURL_OFF_T_MAX/100) ?
                 (all_ulnow * 100 / all_ultotal) :
-                (all_ulnow / (all_ultotal/100)));
+                (all_ultotal >= 100 ? (all_ulnow / (all_ultotal/100)) :
+                 (all_ulnow * 100 / all_ultotal)));
 
     /* get the transfer speed, the higher of the two */
 
