@@ -277,6 +277,10 @@ static void free_primary_ssl_config(struct ssl_primary_config *sslc)
   Curl_safefree(sslc->clientcert);
   Curl_safefree(sslc->cipher_list);
   Curl_safefree(sslc->cipher_list13);
+  /* Wipe sensitive data before freeing to prevent heap inspection */
+  if(sslc->pinned_key) {
+    Curl_secure_zero(sslc->pinned_key, strlen(sslc->pinned_key));
+  }
   Curl_safefree(sslc->pinned_key);
   Curl_safefree(sslc->cert_blob);
   Curl_safefree(sslc->ca_info_blob);
@@ -285,7 +289,14 @@ static void free_primary_ssl_config(struct ssl_primary_config *sslc)
   Curl_safefree(sslc->signature_algorithms);
   Curl_safefree(sslc->CRLfile);
 #ifdef USE_TLS_SRP
+  /* Wipe TLS SRP credentials before freeing */
+  if(sslc->username) {
+    Curl_secure_zero(sslc->username, strlen(sslc->username));
+  }
   Curl_safefree(sslc->username);
+  if(sslc->password) {
+    Curl_secure_zero(sslc->password, strlen(sslc->password));
+  }
   Curl_safefree(sslc->password);
 #endif
 }

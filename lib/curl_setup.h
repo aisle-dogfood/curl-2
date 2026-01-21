@@ -988,6 +988,20 @@ extern curl_calloc_callback Curl_ccalloc;
 #define Curl_safefree(ptr) \
   do { free((ptr)); (ptr) = NULL;} while(0)
 
+/*
+ * Curl_secure_zero: securely wipe memory before freeing to prevent
+ * sensitive data from remaining in heap memory.
+ * Uses volatile to prevent compiler optimizations from removing the memset.
+ */
+static inline void Curl_secure_zero(void *ptr, size_t len)
+{
+  if(ptr && len > 0) {
+    volatile unsigned char *volatile p = (volatile unsigned char *)ptr;
+    while(len--)
+      *p++ = 0;
+  }
+}
+
 #ifdef CURLDEBUG
 #ifdef __clang__
 #  define ALLOC_FUNC         __attribute__((__malloc__))

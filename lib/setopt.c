@@ -107,6 +107,30 @@ CURLcode Curl_setstropt(char **charp, const char *s)
   return CURLE_OK;
 }
 
+CURLcode Curl_setstropt_sensitive(char **charp, const char *s)
+{
+  /* Release the previous storage at `charp' and replace by a dynamic storage
+     copy of `s'. Wipe the old value before freeing to prevent heap inspection.
+     Return CURLE_OK or CURLE_OUT_OF_MEMORY. */
+
+  /* Wipe old sensitive value before freeing */
+  if(*charp) {
+    Curl_secure_zero(*charp, strlen(*charp));
+  }
+  Curl_safefree(*charp);
+
+  if(s) {
+    if(strlen(s) > CURL_MAX_INPUT_LENGTH)
+      return CURLE_BAD_FUNCTION_ARGUMENT;
+
+    *charp = strdup(s);
+    if(!*charp)
+      return CURLE_OUT_OF_MEMORY;
+  }
+
+  return CURLE_OK;
+}
+
 CURLcode Curl_setblobopt(struct curl_blob **blobp,
                          const struct curl_blob *blob)
 {
@@ -162,6 +186,10 @@ static CURLcode setstropt_userpwd(char *option, char **userp, char **passwdp)
   free(*userp);
   *userp = user;
 
+  /* Wipe old password before freeing */
+  if(*passwdp) {
+    Curl_secure_zero(*passwdp, strlen(*passwdp));
+  }
   free(*passwdp);
   *passwdp = passwd;
 
@@ -2002,7 +2030,7 @@ static CURLcode setopt_cptr(struct Curl_easy *data, CURLoption option,
     /*
      * authentication password to use in the operation
      */
-    return Curl_setstropt(&s->str[STRING_PASSWORD], ptr);
+    return Curl_setstropt_sensitive(&s->str[STRING_PASSWORD], ptr);
 
   case CURLOPT_LOGIN_OPTIONS:
     /*
@@ -2032,6 +2060,11 @@ static CURLcode setopt_cptr(struct Curl_easy *data, CURLoption option,
                               REJECT_ZERO);
     }
     if(!result && p) {
+      /* Wipe old password before freeing */
+      if(s->str[STRING_PROXYPASSWORD]) {
+        Curl_secure_zero(s->str[STRING_PROXYPASSWORD],
+                         strlen(s->str[STRING_PROXYPASSWORD]));
+      }
       Curl_safefree(s->str[STRING_PROXYPASSWORD]);
       result = Curl_urldecode(p, 0, &s->str[STRING_PROXYPASSWORD], NULL,
                               REJECT_ZERO);
@@ -2050,7 +2083,7 @@ static CURLcode setopt_cptr(struct Curl_easy *data, CURLoption option,
     /*
      * authentication password to use in the operation
      */
-    return Curl_setstropt(&s->str[STRING_PROXYPASSWORD], ptr);
+    return Curl_setstropt_sensitive(&s->str[STRING_PROXYPASSWORD], ptr);
 
   case CURLOPT_NOPROXY:
     /*
@@ -2138,14 +2171,14 @@ static CURLcode setopt_cptr(struct Curl_easy *data, CURLoption option,
     /*
      * String that holds the SSL or SSH private key password.
      */
-    return Curl_setstropt(&s->str[STRING_KEY_PASSWD], ptr);
+    return Curl_setstropt_sensitive(&s->str[STRING_KEY_PASSWD], ptr);
 
 #ifndef CURL_DISABLE_PROXY
   case CURLOPT_PROXY_KEYPASSWD:
     /*
      * String that holds the SSL private key password for proxy.
      */
-    return Curl_setstropt(&s->str[STRING_KEY_PASSWD_PROXY], ptr);
+    return Curl_setstropt_sensitive(&s->str[STRING_KEY_PASSWD_PROXY], ptr);
 
 #endif
   case CURLOPT_SSLENGINE:
@@ -2417,19 +2450,21 @@ static CURLcode setopt_cptr(struct Curl_easy *data, CURLoption option,
 #endif
 #ifdef USE_TLS_SRP
   case CURLOPT_TLSAUTH_USERNAME:
-    return Curl_setstropt(&s->str[STRING_TLSAUTH_USERNAME], ptr);
+    return Curl_setstropt_sensitive(&s->str[STRING_TLSAUTH_USERNAME], ptr);
 
 #ifndef CURL_DISABLE_PROXY
   case CURLOPT_PROXY_TLSAUTH_USERNAME:
-    return Curl_setstropt(&s->str[STRING_TLSAUTH_USERNAME_PROXY], ptr);
+    return Curl_setstropt_sensitive(&s->str[STRING_TLSAUTH_USERNAME_PROXY],
+                                    ptr);
 
 #endif
   case CURLOPT_TLSAUTH_PASSWORD:
-    return Curl_setstropt(&s->str[STRING_TLSAUTH_PASSWORD], ptr);
+    return Curl_setstropt_sensitive(&s->str[STRING_TLSAUTH_PASSWORD], ptr);
 
 #ifndef CURL_DISABLE_PROXY
   case CURLOPT_PROXY_TLSAUTH_PASSWORD:
-    return Curl_setstropt(&s->str[STRING_TLSAUTH_PASSWORD_PROXY], ptr);
+    return Curl_setstropt_sensitive(&s->str[STRING_TLSAUTH_PASSWORD_PROXY],
+                                    ptr);
 #endif
   case CURLOPT_TLSAUTH_TYPE:
     if(ptr && !curl_strequal(ptr, "SRP"))

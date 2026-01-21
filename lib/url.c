@@ -178,6 +178,33 @@ void Curl_freeset(struct Curl_easy *data)
   enum dupblob j;
 
   for(i = (enum dupstring)0; i < STRING_LAST; i++) {
+    /* Wipe sensitive strings before freeing to prevent heap inspection */
+    if(data->set.str[i]) {
+      switch(i) {
+      case STRING_KEY_PASSWD:
+      case STRING_PASSWORD:
+#ifndef CURL_DISABLE_PROXY
+      case STRING_KEY_PASSWD_PROXY:
+      case STRING_PROXYPASSWORD:
+#endif
+#ifdef USE_TLS_SRP
+      case STRING_TLSAUTH_USERNAME:
+      case STRING_TLSAUTH_PASSWORD:
+#ifndef CURL_DISABLE_PROXY
+      case STRING_TLSAUTH_USERNAME_PROXY:
+      case STRING_TLSAUTH_PASSWORD_PROXY:
+#endif
+#endif
+#ifdef USE_SSH
+      case STRING_SSH_PRIVATE_KEY:
+#endif
+        /* Wipe sensitive data */
+        Curl_secure_zero(data->set.str[i], strlen(data->set.str[i]));
+        break;
+      default:
+        break;
+      }
+    }
     Curl_safefree(data->set.str[i]);
   }
 
@@ -212,6 +239,10 @@ static void up_free(struct Curl_easy *data)
   Curl_safefree(up->hostname);
   Curl_safefree(up->port);
   Curl_safefree(up->user);
+  /* Wipe password before freeing to prevent heap inspection */
+  if(up->password) {
+    Curl_secure_zero(up->password, strlen(up->password));
+  }
   Curl_safefree(up->password);
   Curl_safefree(up->options);
   Curl_safefree(up->path);
