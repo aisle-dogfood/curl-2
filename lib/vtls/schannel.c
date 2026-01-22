@@ -647,6 +647,7 @@ schannel_acquire_credential_handle(struct Curl_cfilter *cf,
         else
           cert_store = PFXImportCertStore(&datablob, pszPassword, 0);
 
+        SecureZeroMemory(pszPassword, sizeof(WCHAR) * (pwd_len + 1));
         free(pszPassword);
       }
       if(!blob)
