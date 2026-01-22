@@ -62,6 +62,18 @@
 #define tool_safefree(ptr)                      \
   do { free((ptr)); (ptr) = NULL;} while(0)
 
+/* Securely wipe and free sensitive data (passwords, credentials, tokens) */
+#define tool_secure_safefree(ptr)               \
+  do {                                          \
+    if(ptr) {                                   \
+      size_t _len = strlen(ptr);                \
+      if(_len)                                  \
+        memset((ptr), 0, _len);                 \
+      free((ptr));                              \
+      (ptr) = NULL;                             \
+    }                                           \
+  } while(0)
+
 extern struct GlobalConfig *global;
 
 struct State {

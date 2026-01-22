@@ -60,6 +60,28 @@ static ParameterError getstr(char **str, const char *val, bool allowblank)
   return PARAM_OK;
 }
 
+/* Secure version of getstr for sensitive data like passwords and credentials */
+static ParameterError getstr_secure(char **str, const char *val,
+                                    bool allowblank)
+{
+  if(*str) {
+    size_t len = strlen(*str);
+    if(len)
+      memset(*str, 0, len);  /* Wipe memory before freeing */
+    free(*str);
+    *str = NULL;
+  }
+  DEBUGASSERT(val);
+  if(!allowblank && !val[0])
+    return PARAM_BLANK_STRING;
+
+  *str = strdup(val);
+  if(!*str)
+    return PARAM_NO_MEM;
+
+  return PARAM_OK;
+}
+
 static ParameterError getstrn(char **str, const char *val,
                               size_t len, bool allowblank)
 {
@@ -515,6 +537,12 @@ GetFileAndPassword(const char *nextarg, char **file, char **password)
   free(*file);
   *file = certname;
   if(passphrase) {
+    /* Securely wipe the old password before freeing */
+    if(*password) {
+      size_t len = strlen(*password);
+      if(len)
+        memset(*password, 0, len);
+    }
     free(*password);
     *password = passphrase;
   }
@@ -2197,7 +2225,7 @@ static ParameterError opt_filestring(struct OperationConfig *config,
 
   case C_OAUTH2_BEARER: /* --oauth2-bearer */
     config->authtype |= CURLAUTH_BEARER;
-    return getstr(&config->oauth_bearer, nextarg, DENY_BLANK);
+    return getstr_secure(&config->oauth_bearer, nextarg, DENY_BLANK);
 
   case C_CONNECT_TIMEOUT: /* --connect-timeout */
     return secs2ms(&config->connecttimeout_ms, nextarg);
@@ -2341,7 +2369,7 @@ static ParameterError opt_filestring(struct OperationConfig *config,
     err = secs2ms(&config->retry_maxtime_ms, nextarg);
     break;
   case C_FTP_ACCOUNT: /* --ftp-account */
-    err = getstr(&config->ftp_account, nextarg, DENY_BLANK);
+    err = getstr_secure(&config->ftp_account, nextarg, DENY_BLANK);
     break;
   case C_FTP_METHOD: /* --ftp-method */
     config->ftp_filemethod = ftpfilemethod(nextarg);
@@ -2350,7 +2378,7 @@ static ParameterError opt_filestring(struct OperationConfig *config,
     err = parse_localport(config, nextarg);
     break;
   case C_FTP_ALTERNATIVE_TO_USER: /* --ftp-alternative-to-user */
-    err = getstr(&config->ftp_alternative_to_user, nextarg, DENY_BLANK);
+    err = getstr_secure(&config->ftp_alternative_to_user, nextarg, DENY_BLANK);
     break;
   case C_LIBCURL: /* --libcurl */
 #ifdef CURL_DISABLE_LIBCURL_OPTION
@@ -2536,7 +2564,7 @@ static ParameterError opt_filestring(struct OperationConfig *config,
     err = getstr(&config->key_type, nextarg, DENY_BLANK);
     break;
   case C_PASS: /* --pass */
-    err = getstr(&config->key_passwd, nextarg, DENY_BLANK);
+    err = getstr_secure(&config->key_passwd, nextarg, DENY_BLANK);
     break;
   case C_ENGINE: /* --engine */
     err = getstr(&config->engine, nextarg, DENY_BLANK);
@@ -2580,7 +2608,7 @@ static ParameterError opt_filestring(struct OperationConfig *config,
     if(!feature_tls_srp)
       err = PARAM_LIBCURL_DOESNT_SUPPORT;
     else
-      err = getstr(&config->tls_password, nextarg, ALLOW_BLANK);
+      err = getstr_secure(&config->tls_password, nextarg, ALLOW_BLANK);
     break;
   case C_TLSAUTHTYPE: /* --tlsauthtype */
     if(!feature_tls_srp)
@@ -2613,7 +2641,7 @@ static ParameterError opt_filestring(struct OperationConfig *config,
     if(!feature_tls_srp)
       err = PARAM_LIBCURL_DOESNT_SUPPORT;
     else
-      err = getstr(&config->proxy_tls_password, nextarg, DENY_BLANK);
+      err = getstr_secure(&config->proxy_tls_password, nextarg, DENY_BLANK);
     break;
   case C_PROXY_TLSAUTHTYPE: /* --proxy-tlsauthtype */
     if(!feature_tls_srp)
@@ -2639,7 +2667,7 @@ static ParameterError opt_filestring(struct OperationConfig *config,
     err = getstr(&config->proxy_key_type, nextarg, DENY_BLANK);
     break;
   case C_PROXY_PASS: /* --proxy-pass */
-    err = getstr(&config->proxy_key_passwd, nextarg, ALLOW_BLANK);
+    err = getstr_secure(&config->proxy_key_passwd, nextarg, ALLOW_BLANK);
     break;
   case C_PROXY_CIPHERS: /* --proxy-ciphers */
     err = getstr(&config->proxy_cipher_list, nextarg, DENY_BLANK);
@@ -2648,7 +2676,7 @@ static ParameterError opt_filestring(struct OperationConfig *config,
     err = getstr(&config->proxy_crlfile, nextarg, DENY_BLANK);
     break;
   case C_LOGIN_OPTIONS: /* --login-options */
-    err = getstr(&config->login_options, nextarg, ALLOW_BLANK);
+    err = getstr_secure(&config->login_options, nextarg, ALLOW_BLANK);
     break;
   case C_PROXY_CACERT: /* --proxy-cacert */
     err = getstr(&config->proxy_cacert, nextarg, DENY_BLANK);
@@ -2741,11 +2769,11 @@ static ParameterError opt_filestring(struct OperationConfig *config,
     break;
   case C_USER: /* --user */
     /* user:password  */
-    err = getstr(&config->userpwd, nextarg, ALLOW_BLANK);
+    err = getstr_secure(&config->userpwd, nextarg, ALLOW_BLANK);
     break;
   case C_PROXY_USER: /* --proxy-user */
     /* Proxy user:password  */
-    err = getstr(&config->proxyuserpwd, nextarg, ALLOW_BLANK);
+    err = getstr_secure(&config->proxyuserpwd, nextarg, ALLOW_BLANK);
     break;
   case C_WRITE_OUT: /* --write-out */
     err = parse_writeout(config, nextarg);
