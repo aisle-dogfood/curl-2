@@ -1722,6 +1722,7 @@ static CURLcode ssh_state_auth_pkey(struct Curl_easy *data,
 
   Curl_safefree(sshc->rsa_pub);
   Curl_safefree(sshc->rsa);
+  sshc->passphrase = NULL;  /* Clear sensitive data reference */
 
   if(rc == 0) {
     sshc->authed = TRUE;
